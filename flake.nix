@@ -76,10 +76,54 @@
     packages.x86_64-linux.stickersbot = stickersbot;
 
     nixosModules.default = { config, lib, pkgs, ... }: {
+      users.groups.stickersbot = {};
+
+      users.users.stickersbot = {
+        isSystemUser = true;
+        group = "stickersbot";
+        home = "/var/lib/stickersbot";
+        createHome = true;
+        description = "Stickersbot service user";
+      };
+
       environment.systemPackages = [
         self.packages.x86_64-linux.default
         pkgs.deltachat-rpc-server
       ];
+
+      systemd.services.stickersbot = {
+        description = "Stickersbot service";
+
+        wantedBy = [ "multi-user.target" ];
+        wants = [ "network-online.target" ];
+        after = [ "network-online.target" ];
+
+        path = [
+          pkgs.deltachat-rpc-server
+        ];
+
+        serviceConfig = {
+          Type = "simple";
+          User = "stickersbot";
+          Group = "stickersbot";
+
+          ExecStart = "${self.packages.x86_64-linux.default}/bin/stickersbot serve";
+
+          StateDirectory = "stickersbot";
+          WorkingDirectory = "/var/lib/stickersbot";
+
+          ExecStartPre = pkgs.writeShellScript "stickersbot-init" ''
+            if [ ! -f /var/lib/stickersbot/account ]; then
+              ${self.packages.x86_64-linux.default}/bin/stickersbot init DCACCOUNT:d.gaufr.es
+              ${self.packages.x86_64-linux.default}/bin/stickersbot link > /var/lib/stickersbot/account
+              echo "Initialized Stickersbot account:"
+              cat /var/lib/stickersbot/account
+            fi
+          '';
+
+          Restart = "on-failure";
+        };
+      };
     };
 
     devShells.x86_64-linux.default = pkgs.mkShell {
