@@ -76,7 +76,10 @@
     packages.x86_64-linux.stickersbot = stickersbot;
 
     nixosModules.default = { config, lib, pkgs, ... }: {
-      environment.systemPackages = [ self.packages.x86_64-linux.default ];
+      environment.systemPackages = [
+        self.packages.x86_64-linux.default
+        pkgs.deltachat-rpc-server
+      ];
     };
 
     devShells.x86_64-linux.default = pkgs.mkShell {
