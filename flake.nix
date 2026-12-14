@@ -39,6 +39,13 @@
       workspaceRoot = ./.;
     };
 
+    pyprojectOverrides = final: prev: {
+      numba = prev.numba.overrideAttrs (old: {
+        buildInputs = (old.buildInputs or [])
+          ++ [ pkgs.onetbb ];
+      });
+    };
+
     pythonSet =
       (pkgs.callPackage pyproject-nix.build.packages {
         inherit python;
@@ -48,6 +55,7 @@
           (workspace.mkPyprojectOverlay {
             sourcePreference = "wheel";
           })
+          pyprojectOverrides
         ]
       );
 
